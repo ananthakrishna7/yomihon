@@ -2,6 +2,7 @@ package mihon.data.ocr
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.Build
 import androidx.core.graphics.scale
 import com.google.ai.edge.litert.Accelerator
 import com.google.ai.edge.litert.CompiledModel
@@ -118,12 +119,19 @@ internal class LegacyOcrEngine(
                 FloatArray(buffer.remaining()).apply { buffer.get(this) }
             }
 
-            try {
-                initModels(Accelerator.GPU)
-                logcat(LogPriority.INFO) { "OCR (legacy) models initialized (GPU)" }
-            } catch (e: Throwable) {
-                logcat(LogPriority.WARN, e) { "Failed to initialize OCR (legacy) models with GPU" }
-                closeInternal()
+            var gpuInitialized = false
+            if (!Build.MODEL.startsWith("SM-A135")) {
+                try {
+                    initModels(Accelerator.GPU)
+                    gpuInitialized = true
+                    logcat(LogPriority.INFO) { "OCR (legacy) models initialized (GPU)" }
+                } catch (e: Throwable) {
+                    logcat(LogPriority.WARN, e) { "Failed to initialize OCR (legacy) models with GPU" }
+                    closeInternal()
+                }
+            }
+
+            if (!gpuInitialized) {
                 initModels(Accelerator.CPU)
                 logcat(LogPriority.INFO) { "OCR (legacy) models initialized (CPU)" }
             }
